@@ -1,6 +1,8 @@
 # Poros
 
-**A NAT-traversal and matchmaking server in Go — built from scratch.**
+**Roadmap for a NAT-traversal and matchmaking server in Go, built from scratch.**
+
+For what runs today and how to try it, see the [README](./README.md).
 
 Poros connects two game clients on different networks. Peers behind separate home
 routers can't reach each other directly; Poros is the public middleman that lets
@@ -10,9 +12,10 @@ where possible, relayed through the server where not.
 The name is Greek: *poros* (πόρος) — "the passage, the way through." Its opposite,
 *aporia*, means impasse. That's the job: a way through the NAT barrier.
 
-> This repo is a from-scratch implementation — STUN, TURN, and ICE-style logic
+> The plan is a from-scratch implementation: STUN-, TURN- and ICE-style logic
 > written by hand rather than pulled from a library. The roadmap below is the
-> build order, with what to verify at each stage.
+> build order, with what to verify at each stage. Only part of it is built so far
+> (see Status at the end).
 
 ---
 
@@ -152,8 +155,9 @@ response to each.
 Poros is transport only; it's agnostic to the game engine on top. The single
 integration surface is the **join protocol** — the wire format for the messages
 between client and server: hello, host-room, join-by-code, and the server's
-responses. Define that message format after M2 (before M3) and document it in
-[`PROTOCOL.md`](./PROTOCOL.md) so any client can implement against it independently.
+responses. The current message format is documented in the
+[README's wire protocol table](./README.md#wire-protocol) so any client can implement
+against it independently.
 
 ---
 
@@ -173,4 +177,13 @@ responses. Define that message format after M2 (before M3) and document it in
 
 ## Status
 
-Work in progress — see the roadmap above for current milestone.
+| Milestone | State |
+| :--- | :--- |
+| M0 UDP foundation | Done |
+| M1 Two-client relay | Done, as part of M2 (relay within a room) |
+| M2 Rooms and matchmaking | Partly done: create, join by code, leave, broadcast within a room, room isolation (covered by `server_test.go`). Not done: last-seen tracking and reaping of dead clients |
+| M3 Deploy across networks | Not verified yet; only tested on localhost |
+| M4 Public-address discovery | Done as a custom address-echo message (`Stun`, opcode 4), not RFC STUN. `Discover` (opcode 5) lists room peers for M5 |
+| M5 UDP hole punching | Not started |
+| M6 Direct with relay fallback | Not started |
+| M7 Hardening | Not started |
