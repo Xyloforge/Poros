@@ -4,31 +4,17 @@ import (
 	"log"
 	"net"
 	"os"
-	"sync"
 )
 
 var cLog = log.New(os.Stdout, "[CLIENT]: ", log.Ldate|log.Ltime|log.Lshortfile)
 
-func ConnectUDP() (*net.UDPConn, error) {
-	rAddr, err := net.ResolveUDPAddr("udp", ":8080")
+// ConnectUDP returns a UDP socket connected to the server at serverAddr.
+func ConnectUDP(serverAddr string) (*net.UDPConn, error) {
+	rAddr, err := net.ResolveUDPAddr("udp", serverAddr)
 	if err != nil {
-		cLog.Fatal("[WARN]: ", err)
 		return nil, err
 	}
-
-	conn, err := net.DialUDP("udp", nil, rAddr)
-	if err != nil {
-		cLog.Fatal("[WARN]: ", err)
-		return nil, err
-	}
-
-	return conn, nil
-}
-
-var readBufferPool sync.Pool = sync.Pool{
-	New: func() any {
-		return new([1024]byte)
-	},
+	return net.DialUDP("udp", nil, rAddr)
 }
 
 func SendUDP(msg string, conn *net.UDPConn) {

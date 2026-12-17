@@ -12,13 +12,15 @@ const (
 )
 
 func RandString6() string {
-	// 1. Allocate exactly 6 bytes on the stack
+	// 1. Six bytes for the key. They escape to the heap because the returned
+	// string shares this backing array.
 	b := make([]byte, 6)
 
-	// 2. Get 64 random bits out of a single call (fastest in math/rand/v2)
+	// 2. One 64-bit random value supplies all six 6-bit indexes.
 	cache := rand.Uint64()
 
-	// 3. Unroll the loop manually to eliminate loop-counter overhead
+	// 3. Map each 6-bit index (0-63) onto the 62-letter alphabet. Indexes 62
+	// and 63 wrap to 'a' and 'b', so those two letters are slightly more likely.
 	// Character 1
 	if idx := int(cache & letterIdxMask); idx < len(letterBytes) {
 		b[0] = letterBytes[idx]
@@ -61,6 +63,6 @@ func RandString6() string {
 		b[5] = letterBytes[idx%len(letterBytes)]
 	}
 
-	// 4. Zero-allocation byte slice to string conversion
+	// 4. Reuse b as the string's storage instead of copying it.
 	return unsafe.String(&b[0], len(b))
 }

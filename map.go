@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -72,6 +73,7 @@ func NewMapManager(conn *net.UDPConn) MapManager {
 		leaveRoomQ:  make(chan *net.UDPAddr, 100),
 		getStateQ:   make(chan chan MapState, 100),
 		broadCastQ:  make(chan broadCastData, 100),
+		discoverQ:   make(chan *net.UDPAddr, 100),
 	}
 
 	go m.startWorker()
@@ -244,7 +246,7 @@ func (m *mapManager) LeaveRoom(clientAddr *net.UDPAddr) {
 	case m.leaveRoomQ <- clientAddr:
 	default:
 		res := "server is busy try again later"
-		m.logger.Printf("[WARN] CreateRoom %s\n", res)
+		m.logger.Printf("[WARN] LeaveRoom %s\n", res)
 		m.conn.WriteToUDPAddrPort([]byte(res), clientAddr.AddrPort())
 	}
 }
@@ -300,7 +302,7 @@ func (m *mapManager) GetState() MapState {
 }
 
 func (m mapManager) Stun(clientAddr *net.UDPAddr) string {
-	res := clientAddr.AddrPort().String()
+	res := clientAddr.String()
 	m.conn.WriteToUDPAddrPort([]byte(res), clientAddr.AddrPort())
 	return res
 }
@@ -326,14 +328,17 @@ func (m mapManager) discover(clientAddr *net.UDPAddr) {
 
 	r := m.ClientMap[cKey]
 
-	result := ""
-	for _, c := range r.Clients {
-		if getClientKey(c.UDPAddr) == cKey {
+	peers := make([]string, 0, len(r.Clients))
+	for key, c := range r.Clients {
+		if key == cKey {
 			continue
 		}
-
-		result = fmt.Sprintf("%s,%s", result, string(getClientKey(clientAddr)))
+		peers = append(peers, c.UDPAddr.String())
 	}
 
-	m.conn.WriteToUDPAddrPort([]byte(result), clientAddr.AddrPort())
+	res := "no other peers in room"
+	if len(peers) > 0 {
+		res = strings.Join(peers, ",")
+	}
+	m.conn.WriteToUDPAddrPort([]byte(res), clientAddr.AddrPort())
 }
